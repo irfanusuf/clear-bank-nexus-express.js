@@ -1,0 +1,115 @@
+const Account = require("../models/accountModel");
+const Transaction = require("../models/transactionModel");
+const User = require("../models/userModel");
+
+exports.getTransactions = async (req, res) => {
+  try {
+    const { customerId, accountId, type, status, from, to, limit = 50, skip = 0, sort = "-createdAt" } = req.query;
+
+    const query = {};
+    if (customerId) query.userId = customerId;
+    if (accountId) query.accountId = accountId;
+    if (type) query.type = type;
+    if (status) query.status = status;
+    if (from || to) query.createdAt = {};
+    if (from) query.createdAt.$gte = new Date(from);
+    if (to) query.createdAt.$lte = new Date(to);
+
+    const items = await Transaction.find(query).sort(sort).skip(Number(skip)).limit(Number(limit));
+    const total = await Transaction.countDocuments(query);
+
+    res.json({ items, total, limit: Number(limit), skip: Number(skip) });
+  } catch (err) {
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+exports.getTransactionById = async (req, res) => {
+  try {
+    const tx = await Transaction.findById(req.params.id);
+    if (!tx) return res.status(404).json({ message: "Transaction not found" });
+    res.json(tx);
+  } catch (err) {
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+exports.getAccounts = async (req, res) => {
+  try {
+    const { status, userId, q, limit = 50, skip = 0, sort = "-createdAt" } = req.query;
+
+    const query = {};
+    if (status) query.status = status;
+    if (userId) query.userId = userId;
+    if (q) query.$or = [{ accountNumber: q }, { email: q }];
+
+    const items = await Account.find(query).sort(sort).skip(Number(skip)).limit(Number(limit));
+    const total = await Account.countDocuments(query);
+
+    res.json({ items, total, limit: Number(limit), skip: Number(skip) });
+  } catch (err) {
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+exports.getAccountById = async (req, res) => {
+  try {
+    const account = await Account.findById(req.params.id);
+    if (!account) return res.status(404).json({ message: "Account not found" });
+    res.json(account);
+  } catch (err) {
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+exports.createAccount = async (req, res) => {
+  try {
+    const { userId, type, currency } = req.body;
+    const accountNumber = "ACCT" + Date.now();
+
+    const newAccount = await Account.create({
+      userId,
+      type,
+      currency,
+      accountNumber,
+      balance: 0,
+      status: "open"
+    });
+
+    res.status(201).json({ id: newAccount._id, accountNumber: newAccount.accountNumber });
+  } catch (err) {
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+exports.updateAccount = async (req, res) => {
+  try {
+    const { type, status } = req.body;
+
+    const updated = await Account.findByIdAndUpdate(
+      req.params.id,
+      { ...(type && { type }), ...(status && { status }) },
+      { new: true }
+    );
+
+    if (!updated) return res.status(404).json({ message: "Account not found" });
+    res.json(updated);
+  } catch (err) {
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+exports.deleteAccount = async (req, res) => {
+  try {
+    const updated = await Account.findByIdAndUpdate(
+      req.params.id,
+      { status: "closed" },
+      { new: true }
+    );
+
+    if (!updated) return res.status(404).json({ message: "Account not found" });
+    res.status(204).send();
+  } catch (err) {
+    res.status(500).json({ message: "Server error" });
+  }
+};

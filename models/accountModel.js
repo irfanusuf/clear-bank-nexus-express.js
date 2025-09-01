@@ -1,0 +1,51 @@
+// models/Account.js
+const mongoose = require('mongoose');
+
+const accountSchema = new mongoose.Schema(
+  {
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User', 
+      required: true,
+    },
+    accountNumber: {
+      type: String,
+      required: true,
+      unique: true,
+      trim: true,
+    },
+    type: {
+      type: String,
+      enum: ['savings', 'current'],
+      required: true,
+    },
+    currency: {
+      type: String,
+      required: true,
+      default: 'INR',
+      uppercase: true,
+    },
+    balance: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    status: {
+      type: String,
+      enum: ['open', 'closed'],
+      default: 'open',
+    },
+    closedAt: {
+      type: Date,
+    },
+  },
+  {
+    timestamps: true, 
+  }
+);
+
+
+
+const Account = mongoose.model('Account', accountSchema);
+
+module.exports = Account;
