@@ -20,6 +20,9 @@ app.use(bodyParser.json())
 
 // user module 
 app.post("/auth/signup" , userController.userSignUp)
+
+
+app.get("/auth/me" ,  isAuthorised() ,  userController.getMyAccount)
 app.post("/auth/login" , userController.userLogin)
 app.post("/auth/forgot-password" , userController.forgotPassword)
 app.post("/auth/reset-password" , userController.resetPassword)
@@ -28,7 +31,9 @@ app.post("/auth/change-password" , isAuthorised(),  userController.changePasswor
 
 // customer Banking Module 
 app.get("/accounts/me", isAuthorised(), customerBankingController.getMyAccounts);
+
 app.get("/accounts/me/balance", isAuthorised(), customerBankingController.getMyBalance);
+
 app.post("/transactions/deposit", isAuthorised(), customerBankingController.deposit);
 app.post("/transactions/withdraw", isAuthorised(), customerBankingController.withdraw);
 app.get("/transactions/me", isAuthorised(), customerBankingController.getMyTransactions);
