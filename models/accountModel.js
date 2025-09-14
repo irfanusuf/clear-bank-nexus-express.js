@@ -32,8 +32,8 @@ const accountSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['open', 'closed'],
-      default: 'open',
+      enum: ['active', 'inactive' , 'frozen' , 'closed'],
+      default: 'active',
     },
     closedAt: {
       type: Date,

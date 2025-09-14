@@ -15,10 +15,15 @@ exports.getTransactions = async (req, res) => {
     if (from) query.createdAt.$gte = new Date(from);
     if (to) query.createdAt.$lte = new Date(to);
 
-    const items = await Transaction.find(query).sort(sort).skip(Number(skip)).limit(Number(limit));
+    const transactions = await Transaction.find(query)
+      .sort(sort)
+      .skip(Number(skip))
+      .limit(Number(limit))
+      .populate("userId")
+      .populate("accountId");
     const total = await Transaction.countDocuments(query);
 
-    res.json({ items, total, limit: Number(limit), skip: Number(skip) });
+    res.json({ transactions, total, limit: Number(limit), skip: Number(skip) });
   } catch (err) {
     res.status(500).json({ message: "Server error" });
   }
@@ -43,10 +48,10 @@ exports.getAccounts = async (req, res) => {
     if (userId) query.userId = userId;
     if (q) query.$or = [{ accountNumber: q }, { email: q }];
 
-    const items = await Account.find(query).sort(sort).skip(Number(skip)).limit(Number(limit));
+    const accounts = await Account.find(query).sort(sort).skip(Number(skip)).limit(Number(limit)).populate("userId");
     const total = await Account.countDocuments(query);
 
-    res.json({ items, total, limit: Number(limit), skip: Number(skip) });
+    res.json({ accounts, total, limit: Number(limit), skip: Number(skip) });
   } catch (err) {
     res.status(500).json({ message: "Server error" });
   }
@@ -54,7 +59,7 @@ exports.getAccounts = async (req, res) => {
 
 exports.getAccountById = async (req, res) => {
   try {
-    const account = await Account.findById(req.params.id);
+    const account = await Account.findById(req.params.id).populate("userId");
     if (!account) return res.status(404).json({ message: "Account not found" });
     res.json(account);
   } catch (err) {
