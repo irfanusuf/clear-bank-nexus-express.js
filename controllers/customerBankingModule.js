@@ -34,50 +34,67 @@ exports.getMyBalance = async (req, res) => {
 }
 
 exports.deposit = async (req, res) => {
-  const session = await mongoose.startSession()
-  session.startTransaction()
+  const session = await mongoose.startSession();
+  session.startTransaction();
   try {
-    const {  amount, description } = req.body
-    const userId = req.user.userId
+    const { amount, description } = req.body;
+    const userId = req.user.userId;
 
-    const account = await Account.findOne({ userId }).session(session)
-
+    const account = await Account.findOne({ userId }).session(session);
 
     if (!account || account.status !== "active") {
-      await session.abortTransaction()
-      return res.status(404).json({ message: "Account not found or closed" })
+      await session.abortTransaction();
+      return res.status(404).json({ message: "Account not found or closed" });
     }
 
-    const balanceBefore = account.balance
-    account.balance += amount
-    await account.save({ session })
+    // ✅ Check remaining credit
+    const remainingCredit = account.creditLimit - account.creditUsed;
+    if (amount > remainingCredit) {
+      await session.abortTransaction();
+      return res.status(400).json({
+        message: `Deposit limit exceeded. You can only deposit up to ${remainingCredit} more.`,
+      });
+    }
 
-    const txn = await Transaction.create([{
-      accountId: account._id,
-      userId,
-      type: "deposit",
-      amount,
-      balanceBefore,
-      balanceAfter: account.balance,
-      status: "success",
-      reason: description || null
-    }], { session })
+    // Update account balance and credit used
+    const balanceBefore = account.balance;
+    account.balance += amount;
+    account.creditUsed += amount; // track how much of the credit has been consumed
+    await account.save({ session });
 
-    await session.commitTransaction()
-    session.endSession()
+    const txn = await Transaction.create(
+      [
+        {
+          accountId: account._id,
+          userId,
+          type: "deposit",
+          amount,
+          balanceBefore,
+          balanceAfter: account.balance,
+          status: "success",
+          reason: description || null,
+        },
+      ],
+      { session }
+    );
+
+    await session.commitTransaction();
+    session.endSession();
 
     res.json({
       transactionId: txn[0]._id,
       accountId: account._id,
       amount,
-      balanceAfter: account.balance
-    })
+      balanceAfter: account.balance,
+      creditRemaining: account.creditLimit - account.creditUsed, // ✅ return remaining credit
+    });
   } catch (error) {
-    await session.abortTransaction()
-    session.endSession()
-    res.status(500).json({ message: "Server error" })
+    await session.abortTransaction();
+    session.endSession();
+    console.error(error);
+    res.status(500).json({ message: "Server error" });
   }
-}
+};
 
 exports.withdraw = async (req, res) => {
   const session = await mongoose.startSession()

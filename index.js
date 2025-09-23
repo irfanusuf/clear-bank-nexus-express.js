@@ -45,6 +45,7 @@ app.get("/admin/account/get/:id", isAuthorised(["admin"]), adminController.getAc
 app.post("/admin/account/create", isAuthorised(["admin"]), adminController.createAccount);
 app.patch("/admin/account/update/:id", isAuthorised(["admin"]), adminController.updateAccount);
 app.delete("/admin/account/delete/:id", isAuthorised(["admin"]), adminController.deleteAccount);
+app.delete("/admin/account/reset/credit/:id", isAuthorised(["admin"]), adminController.resetCreditLimit);
 
 
 app.listen(port , (console.log(`Server listening on port ${port}`)))

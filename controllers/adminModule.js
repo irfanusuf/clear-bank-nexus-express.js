@@ -118,3 +118,38 @@ exports.deleteAccount = async (req, res) => {
     res.status(500).json({ message: "Server error" });
   }
 };
+
+
+exports.resetCreditLimit = async (req, res) => {
+  const session = await mongoose.startSession();
+  session.startTransaction();
+  try {
+    const { id } = req.params;
+
+    const account = await Account.findById(id).session(session);
+
+    if (!account) {
+      await session.abortTransaction();
+      return res.status(404).json({ message: "Account not found" });
+    }
+
+    // ✅ Reset creditUsed
+    account.creditUsed = 0;
+    await account.save({ session });
+
+    await session.commitTransaction();
+    session.endSession();
+
+    res.json({
+      message: "Credit limit reset successfully",
+      accountId: account._id,
+      creditLimit: account.creditLimit,
+      creditUsed: account.creditUsed,
+    });
+  } catch (error) {
+    await session.abortTransaction();
+    session.endSession();
+    console.error(error);
+    res.status(500).json({ message: "Server error" });
+  }
+};

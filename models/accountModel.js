@@ -30,6 +30,10 @@ const accountSchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
+
+     creditLimit: { type: Number, default: 40000 },
+     creditUsed: { type: Number, default: 0 },
+
     status: {
       type: String,
       enum: ['active', 'inactive' , 'frozen' , 'closed'],
